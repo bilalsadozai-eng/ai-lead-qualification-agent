@@ -1,4 +1,4 @@
-﻿from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     llm_provider: str = "gemini"
     llm_model: str = "gemini-2.5-flash"
     llm_api_key: str = ""
+
+    n8n_webhook_url: str = "http://localhost:5678/webhook-test/new-lead"
+    n8n_webhook_enabled: bool = True
+    n8n_timeout_seconds: float = 5.0
+    n8n_max_retries: int = 3
 
     max_inquiry_length: int = 1500
     rate_limit_per_minute: int = 10
