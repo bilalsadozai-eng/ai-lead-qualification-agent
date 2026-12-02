@@ -15,13 +15,13 @@ def test_create_lead_success():
         "customer_name": "Sara Khan",
         "contact_info": "sara@example.com",
         "channel": "web_form",
-        "raw_message": "We need an automated lead qualification bot for our real estate agency with a  budget."
+        "raw_message": "We need an automated lead qualification bot for our real estate agency with a $2000 budget."
     }
     response = client.post("/api/v1/leads", json=payload)
     assert response.status_code == 201
     data = response.json()
     assert data["lead_id"].startswith("lead_")
-    assert data["status"] == "new"
+    assert data["status"] in ("qualified", "pending_approval")
 
 
 def test_create_lead_validation_error():

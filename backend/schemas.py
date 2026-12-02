@@ -1,4 +1,4 @@
-﻿from enum import Enum
+from enum import Enum
 from typing import Optional
 from pydantic import BaseModel, Field, field_validator
 
@@ -16,6 +16,13 @@ class LeadStatus(str, Enum):
     PENDING_APPROVAL = "pending_approval"
     APPROVED = "approved"
     REJECTED = "rejected"
+
+
+class LeadPriority(str, Enum):
+    HOT = "hot"
+    WARM = "warm"
+    COLD = "cold"
+    ESCALATED = "escalated"
 
 
 class LeadIntakeRequest(BaseModel):
@@ -45,3 +52,12 @@ class ExtractedLeadRequirements(BaseModel):
     preferred_contact_method: Optional[str] = Field(None, description="WhatsApp, Email, Call, etc.")
     intent_clarity: str = Field(default="medium", description="high, medium, or low")
     requires_human_escalation: bool = Field(default=False, description="True if complaint, edge case, or high risk")
+
+
+class LeadScoreResult(BaseModel):
+    """Explainable qualification score and breakdown."""
+    total_score: int = Field(..., ge=0, le=100)
+    priority: LeadPriority
+    breakdown: dict[str, int]
+    reasons: list[str]
+    requires_human_review: bool = False
