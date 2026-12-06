@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     debug: bool = True
     business_profile: str = "general_service"
 
+    database_url: str = "sqlite:///./leads.db"
+
     llm_provider: str = "gemini"
     llm_model: str = "gemini-2.5-flash"
     llm_api_key: str = ""
