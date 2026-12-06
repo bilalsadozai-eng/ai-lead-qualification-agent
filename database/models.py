@@ -14,7 +14,7 @@ class Lead(Base):
     channel: Mapped[str] = mapped_column(String(32), default="web_form")
     raw_message: Mapped[str] = mapped_column(Text)
 
-    # AI Extraction & Scoring Outputs
+    # AI Extraction, Scoring & RAG Outputs
     service_or_product: Mapped[str | None] = mapped_column(String(200), nullable=True)
     budget_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
     budget_currency: Mapped[str] = mapped_column(String(10), default="USD")
@@ -25,6 +25,9 @@ class Lead(Base):
     score_breakdown: Mapped[dict] = mapped_column(JSON, default=dict)
     score_reasons: Mapped[list] = mapped_column(JSON, default=list)
     requires_human_review: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    recommended_matches: Mapped[list] = mapped_column(JSON, default=list)
+    draft_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Lifecycle Status & Timestamps
     status: Mapped[str] = mapped_column(String(32), default="new", index=True)

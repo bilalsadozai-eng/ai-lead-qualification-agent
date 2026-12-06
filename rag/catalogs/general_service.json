@@ -1,0 +1,32 @@
+[
+  {
+    "item_id": "SRV-001",
+    "title": "Starter AI Chatbot & Lead Capture Setup",
+    "category": "automation",
+    "description": "Automated web and WhatsApp lead intake bot with CRM webhook integration and basic FAQ replies.",
+    "starting_price": 500,
+    "currency": "USD",
+    "delivery_days": 5,
+    "tags": ["chatbot", "whatsapp", "lead capture", "website", "starter", "bot"]
+  },
+  {
+    "item_id": "SRV-002",
+    "title": "Full AI Lead Qualification & n8n Automation Engine",
+    "category": "ai_agent",
+    "description": "Custom FastAPI + LLM structured extraction, explainable lead scoring, PostgreSQL storage, and multi-step n8n workflows.",
+    "starting_price": 1800,
+    "currency": "USD",
+    "delivery_days": 14,
+    "tags": ["ai", "qualification", "automation", "n8n", "scoring", "crm", "agent", "bot"]
+  },
+  {
+    "item_id": "SRV-003",
+    "title": "Enterprise Custom AI Workflow & RAG Knowledge System",
+    "category": "enterprise",
+    "description": "End-to-end multi-channel AI sales assistant with custom knowledge base retrieval, human approval dashboard, and SLA support.",
+    "starting_price": 4000,
+    "currency": "USD",
+    "delivery_days": 28,
+    "tags": ["enterprise", "rag", "custom", "dashboard", "multi-channel", "scale"]
+  }
+]

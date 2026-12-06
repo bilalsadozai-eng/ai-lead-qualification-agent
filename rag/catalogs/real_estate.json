@@ -1,0 +1,22 @@
+[
+  {
+    "item_id": "RE-101",
+    "title": "2-Bedroom Modern Apartment - F-10 Islamabad",
+    "category": "residential",
+    "description": "1,450 sq ft apartment near F-10 Markaz with 24/7 security, backup power, and covered parking.",
+    "starting_price": 1200,
+    "currency": "USD",
+    "delivery_days": 1,
+    "tags": ["apartment", "2 bedroom", "islamabad", "f-10", "rent", "residential"]
+  },
+  {
+    "item_id": "RE-102",
+    "title": "Commercial Office Floor - Blue Area Islamabad",
+    "category": "commercial",
+    "description": "3,200 sq ft corporate office space ideal for tech agencies and call centers with fiber internet.",
+    "starting_price": 3500,
+    "currency": "USD",
+    "delivery_days": 3,
+    "tags": ["office", "commercial", "blue area", "islamabad", "agency", "corporate"]
+  }
+]

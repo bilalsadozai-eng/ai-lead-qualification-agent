@@ -16,6 +16,8 @@ from backend.services.rate_limiter import rate_limiter
 from backend.services.webhook import trigger_n8n_webhook
 from ai.extractor import extract_lead_requirements
 from ai.scorer import score_lead
+from ai.responder import generate_grounded_reply
+from rag.matcher import CatalogMatch, match_catalog_items
 from database.models import Lead, LeadAuditLog
 from database.session import get_db
 
@@ -30,6 +32,8 @@ class LeadIntakeResponse(BaseModel):
     channel: str
     extracted: ExtractedLeadRequirements
     qualification: LeadScoreResult
+    recommended_matches: list[CatalogMatch]
+    draft_reply: str
     automation_triggered: bool
     message: str
 
@@ -60,6 +64,7 @@ async def create_lead(payload: LeadIntakeRequest, db: Session = Depends(get_db))
     lead_id = f"lead_{uuid.uuid4().hex[:10]}"
     now = datetime.now(timezone.utc)
     received_at = now.isoformat()
+    customer_name = payload.customer_name or "Anonymous"
 
     # Step 1: AI Structured Extraction
     extracted = extract_lead_requirements(payload.raw_message)
@@ -67,34 +72,48 @@ async def create_lead(payload: LeadIntakeRequest, db: Session = Depends(get_db))
     # Step 2: Explainable Lead Scoring
     qualification = score_lead(extracted)
 
-    # Step 3: Determine Lifecycle Status
+    # Step 3: RAG Catalog Retrieval & Matching
+    matches = match_catalog_items(payload.raw_message, extracted, top_k=2)
+
+    # Step 4: Grounded AI Draft Reply Generation
+    draft_reply = generate_grounded_reply(
+        customer_name=customer_name,
+        raw_message=payload.raw_message,
+        extracted=extracted,
+        qualification=qualification,
+        matches=matches,
+    )
+
+    # Step 5: Determine Lifecycle Status (Human-in-the-loop Gate)
     lead_status = (
         LeadStatus.PENDING_APPROVAL
         if qualification.requires_human_review
         else LeadStatus.QUALIFIED
     )
 
-    # Step 4: Trigger n8n Automation Pipeline
+    # Step 6: Trigger n8n Automation Pipeline
     webhook_result = await trigger_n8n_webhook(
         event_type="lead.qualified",
         payload={
             "lead_id": lead_id,
             "received_at": received_at,
-            "customer_name": payload.customer_name or "Anonymous",
+            "customer_name": customer_name,
             "contact_info": payload.contact_info,
             "channel": payload.channel.value,
             "status": lead_status.value,
             "extracted": extracted.model_dump(),
             "qualification": qualification.model_dump(),
+            "recommended_matches": [m.model_dump() for m in matches],
+            "draft_reply": draft_reply,
         },
     )
     delivered = webhook_result.get("delivered", False)
 
-    # Step 5: Persist Lead + Audit Trail to Database
+    # Step 7: Persist Lead + Audit Trail to Database
     db_lead = Lead(
         id=lead_id,
         business_profile=settings.business_profile,
-        customer_name=payload.customer_name or "Anonymous",
+        customer_name=customer_name,
         contact_info=payload.contact_info,
         channel=payload.channel.value,
         raw_message=payload.raw_message,
@@ -107,6 +126,8 @@ async def create_lead(payload: LeadIntakeRequest, db: Session = Depends(get_db))
         score_breakdown=qualification.breakdown,
         score_reasons=qualification.reasons,
         requires_human_review=qualification.requires_human_review,
+        recommended_matches=[m.model_dump() for m in matches],
+        draft_reply=draft_reply,
         status=lead_status.value,
         automation_triggered=delivered,
         created_at=now,
@@ -127,12 +148,14 @@ async def create_lead(payload: LeadIntakeRequest, db: Session = Depends(get_db))
         lead_id=lead_id,
         status=lead_status,
         received_at=received_at,
-        customer_name=db_lead.customer_name,
+        customer_name=customer_name,
         channel=db_lead.channel,
         extracted=extracted,
         qualification=qualification,
+        recommended_matches=matches,
+        draft_reply=draft_reply,
         automation_triggered=delivered,
-        message="Lead extracted, scored, and persisted successfully."
+        message="Lead extracted, scored, matched, and persisted successfully."
     )
 
 
@@ -188,6 +211,8 @@ def get_lead_detail(lead_id: str, db: Session = Depends(get_db)) -> dict:
         "score_breakdown": lead.score_breakdown,
         "score_reasons": lead.score_reasons,
         "requires_human_review": lead.requires_human_review,
+        "recommended_matches": lead.recommended_matches,
+        "draft_reply": lead.draft_reply,
         "status": lead.status,
         "automation_triggered": lead.automation_triggered,
         "created_at": lead.created_at.isoformat(),
@@ -236,6 +261,7 @@ async def update_lead_status(
             "customer_name": lead.customer_name,
             "contact_info": lead.contact_info,
             "status": lead.status,
+            "draft_reply": lead.draft_reply,
             "approved_by": payload.actor,
             "notes": payload.notes,
         },
