@@ -10,10 +10,11 @@ A domain-agnostic, production-ready AI system that ingests raw customer inquirie
 - Operator Command Center (frontend/index.html): Zero-dependency dark-mode dashboard served at / for live inquiry testing, score inspection, and human approval.
 
 ## Quick Start
-1. python -m venv venv && .\venv\Scripts\Activate.ps1
-2. pip install -r requirements.txt
-3. Copy-Item .env.example .env
-4. pytest -v
-5. uvicorn backend.main:app --reload
+1. python -m venv venv
+2. .\venv\Scripts\Activate.ps1
+3. pip install -r requirements.txt
+4. Copy-Item .env.example .env
+5. pytest -v
+6. uvicorn backend.main:app --reload
 
 Open http://localhost:8000 for the Command Center, or http://localhost:8000/docs for Swagger API docs.
