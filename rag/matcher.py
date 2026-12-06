@@ -85,5 +85,8 @@ def match_catalog_items(
             )
         )
 
-    scored_items.sort(key=lambda x: x.match_score, reverse=True)
+    scored_items.sort(
+        key=lambda x: (x.match_score, x.starting_price if extracted.budget_amount is not None else -x.starting_price),
+        reverse=True,
+    )
     return scored_items[:top_k]
