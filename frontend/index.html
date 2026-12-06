@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Lead Qualification & Automation Command Center</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 1150px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .sub { color: #94a3b8; margin-bottom: 24px; font-size: 0.92rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin: 10px 0 4px; }
+    input, select, textarea { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 8px 10px; font-size: 0.92rem; }
+    button { background: #2563eb; color: white; border: none; border-radius: 6px; padding: 10px 16px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    button:hover { background: #1d4ed8; }
+    .btn-approve { background: #16a34a; margin-right: 8px; }
+    .btn-reject { background: #dc2626; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; background: #334155; }
+    .hot { background: #dc2626; } .warm { background: #d97706; } .cold { background: #475569; } .escalated { background: #7c3aed; }
+    pre { background: #0f172a; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 0.82rem; color: #38bdf8; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Lead Qualification & Automation Command Center</h1>
+    <div class="sub">Domain-Agnostic Lead Intake ? Structured LLM Extraction ? Explainable Scoring ? RAG Catalog Matching ? Human Approval Gate</div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>1. Simulate Customer Inquiry</h3>
+        <label>Customer Name</label>
+        <input id="name" value="Ayesha Siddiqui" />
+        <label>Contact Info (Email / WhatsApp)</label>
+        <input id="contact" value="ayesha@techcorp.pk" />
+        <label>Channel</label>
+        <select id="channel">
+          <option value="web_form">web_form</option>
+          <option value="whatsapp">whatsapp</option>
+          <option value="email">email</option>
+          <option value="api">api</option>
+        </select>
+        <label>Customer Message</label>
+        <textarea id="msg" rows="4">Hi! We need an AI lead qualification and n8n automation agent for our sales team urgently next week. Our budget is $2,200. Please contact via WhatsApp.</textarea>
+        <button onclick="submitLead()">Qualify Lead with AI Agent</button>
+      </div>
+
+      <div class="card">
+        <h3>2. AI Qualification & RAG Result</h3>
+        <div id="resultArea" style="color:#94a3b8;">Submit a lead on the left to inspect extracted fields, score breakdown, RAG catalog match, and grounded reply.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">3. Lead Queue & Human-in-the-Loop Approval</h3>
+        <button style="margin:0;" onclick="loadLeads()">Refresh Queue</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Lead ID</th><th>Customer</th><th>Score</th><th>Priority</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="leadTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function submitLead() {
+      const resArea = document.getElementById("resultArea");
+      resArea.innerHTML = "Processing with AI Agent...";
+      const payload = {
+        customer_name: document.getElementById("name").value,
+        contact_info: document.getElementById("contact").value,
+        channel: document.getElementById("channel").value,
+        raw_message: document.getElementById("msg").value
+      };
+      const r = await fetch("/api/v1/leads", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await r.json();
+      if (!r.ok) { resArea.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`; return; }
+      const q = data.qualification;
+      const m = data.recommended_matches[0];
+      resArea.innerHTML = `
+        <p><strong>Lead ID:</strong> ${data.lead_id} | <strong>Score:</strong> ${q.total_score}/100 <span class="badge ${q.priority}">${q.priority}</span> | <strong>Status:</strong> ${data.status}</p>
+        <p><strong>Top RAG Match:</strong> ${m ? `${m.title} (${m.currency} ${m.starting_price} - ${m.match_score}% fit)` : "None"}</p>
+        <p><strong>Grounded Draft Reply:</strong></p>
+        <pre style="white-space:pre-wrap; color:#e2e8f0;">${data.draft_reply}</pre>
+        <p><strong>Score Reasons:</strong></p>
+        <ul>${q.reasons.map(x => `<li>${x}</li>`).join("")}</ul>
+      `;
+      loadLeads();
+    }
+
+    async function updateStatus(id, status) {
+      await fetch(`/api/v1/leads/${id}/status`, {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({status, actor: "sales_manager", notes: `Marked ${status} from Command Center`})
+      });
+      loadLeads();
+    }
+
+    async function loadLeads() {
+      const r = await fetch("/api/v1/leads");
+      const leads = await r.json();
+      document.getElementById("leadTable").innerHTML = leads.map(l => `
+        <tr>
+          <td>${l.lead_id}</td>
+          <td>${l.customer_name}<br><small style="color:#94a3b8">${l.contact_info}</small></td>
+          <td><strong>${l.total_score}/100</strong></td>
+          <td><span class="badge ${l.priority}">${l.priority}</span></td>
+          <td>${l.status}</td>
+          <td>
+            <button class="btn-approve" style="margin:0;padding:5px 10px;" onclick="updateStatus('${l.lead_id}','approved')">Approve</button>
+            <button class="btn-reject" style="margin:0;padding:5px 10px;" onclick="updateStatus('${l.lead_id}','rejected')">Reject</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+    loadLeads();
+  </script>
+</body>
+</html>
