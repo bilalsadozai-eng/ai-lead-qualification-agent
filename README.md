@@ -381,6 +381,9 @@ The project aims to help businesses:
 - Maintain human oversight of important decisions.
 
 ---
+## 🚀 Live Demo
+**Live App:** https://ai-lead-qualification-agent-088d5.containers.snapdeploy.app
+*(Note: Hosted on a free tier container — initial wake-up may take 30–60 seconds on the first request.)*
 
 ## Future Improvements
 
